@@ -11,6 +11,12 @@ Task TaskQueue::PopTask()
     return task;
 }
 
+bool TaskQueue::PushTask(Task task)
+{
+    que_.emplace_back(task);
+    return true;
+}
+
 ThreadPool::ThreadPool(int threadNum)
 {
     threadNum = (threadNum >= MAX_THREADS) ? MAX_THREADS : threadNum;
