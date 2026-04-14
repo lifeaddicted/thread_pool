@@ -28,7 +28,8 @@ namespace nzj::util
         std::mutex mu_;
         std::condition_variable cv_;
         TaskQueue taskQue_;
-        bool working_{true};
+        bool stopping_;
+        bool accepting_;
 
         /// @brief 线程池
         std::list<std::thread> threads_;
@@ -38,7 +39,7 @@ namespace nzj::util
             ThreadPool(int threadNum=4);
             ~ThreadPool();
 
-            int Workers() const;
+            int Workers() const { return threads_.size(); }
 
             template<class F, class... Args>
             bool Submit(F&& fn, Args... args);

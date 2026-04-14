@@ -14,17 +14,37 @@ Task TaskQueue::PopTask()
 ThreadPool::ThreadPool(int threadNum)
 {
     threadNum = (threadNum >= MAX_THREADS) ? MAX_THREADS : threadNum;
+    //状态初始化
+    stopping_ = false;
+    accepting_ = true;
+
     for(int i{0}; i < threadNum; ++i) {
         threads_.emplace_back([this]() {
-            while(working_) {//⚠️需要在此之前初始化为true, 否则导致线程直接退出
-                std::unique_lock l(mu_);
-                cv_.wait(l, [this]() {
-                    // return taskQue_.Empty();❌崩溃写法, 注意这里定义的是Pred, !Pred才会继续等待
-                    return !taskQue_.Empty();
-                });
+            // while(working_) {//⚠️需要在此之前初始化为true, 否则导致线程直接退出
+            //     std::unique_lock l(mu_);
+            //     cv_.wait(l, [this]() {
+            //         // return taskQue_.Empty();❌崩溃写法, 注意这里定义的是Pred, !Pred才会继续等待
+            //         return !taskQue_.Empty();
+            //     });
 
-                auto task = taskQue_.PopTask();
-                task();
+            //     auto task = taskQue_.PopTask();
+            //     task();
+            // }
+
+            for(;;) {
+                Task task;
+                {
+                    std::unique_lock l(mu_);
+                    cv_.wait(l, [this]() {
+                        return stopping_ || !taskQue_.Empty();  //⚠️唤醒条件！！！
+                    });
+
+                    if(stopping_ && taskQue_.Empty())   //优雅退出条件
+                        return;
+                    
+                    task = taskQue_.PopTask();
+                }
+                task(); //⚠️细节: 任务不要放在临界区中
             }
         });
     }
@@ -34,6 +54,21 @@ ThreadPool::ThreadPool(int threadNum)
 
 ThreadPool::~ThreadPool()
 {
+    ShutDown();
+}
+
+void ThreadPool::ShutDown()
+{
+    {
+        std::lock_guard l(mu_);
+        if (!accepting_ && stopping_)   //⚠️防止二次关闭
+            return;
+
+        accepting_ = false;
+        stopping_ = true;
+    }
+
+    cv_.notify_all();
     for(auto it = threads_.begin(); it != threads_.end(); ++it) {
         if(it->joinable())
             // it->join();❌这里不join, 导致main函数直接返回, 导致程序终止
