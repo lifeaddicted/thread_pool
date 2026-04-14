@@ -86,6 +86,8 @@ namespace nzj::util
 
         taskQue_.PushTask([task]() { (*task)(); });//⚠️使用lambda封装task, 进行类型擦除. 统一为Task类型
 
+        cv_.notify_one();//⚠️通知一个工作线程取任务(居然给忘了！！！)
+
         return SubmitRes<std::invoke_result_t<F, Args...>>{Success, task->get_future()};
     }
 
