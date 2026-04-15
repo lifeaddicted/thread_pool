@@ -75,10 +75,14 @@ void ThreadPool::ShutDown()
     }
 
     cv_.notify_all();
-    for(auto it = threads_.begin(); it != threads_.end(); ++it) {
-        if(it->joinable())
-            // it->join();❌这里不join, 导致main函数直接返回, 导致程序终止
-            it->join();
+    // for(auto it = threads_.begin(); it != threads_.end(); ++it) {
+    //     if(it->joinable())
+    //         // it->join();❌这里不join, 导致main函数直接返回, 导致程序终止
+    //         it->join();
+    // }
+    for (auto& t : threads_) {
+        if (t.joinable())
+            t.join();
     }
 }
 

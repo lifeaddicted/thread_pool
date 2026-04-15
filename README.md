@@ -65,6 +65,7 @@ for (;;) {
 1. 正确设置状态
 2. 防止二次关闭
 3. 线程join
+4. 唤醒所有线程！！！⚠️老是忘
 ```cpp
 //线程池关闭（阻塞）
 void ShutDown() {
@@ -73,11 +74,13 @@ void ShutDown() {
         if (!accepting && stopping) //2️⃣防止二次关闭
             return;
 
-        accepting = false;
+        accepting = false;  //1️⃣正确设置状态
         stopping = true;
     }
 
-    for (auto& t : threads_) {  //1️⃣等待线程join（t是引用并不会拷贝）
+    cv_.notify_all();   //4️⃣唤醒所有线程⚠️
+
+    for (auto& t : threads_) {  //3️⃣等待线程join（t是引用并不会拷贝）
         if (t.joinable())
             t.join();
     }
